@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio — Modélisation 3D Paramétrique &amp; Cybersécurité</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Syne', 'sans-serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        lusionVoid: '#0B0F17',
+                        lusionCyan: '#38BDF8',
+                        lusionIndigo: '#2563EB',
+                        lusionMagenta: '#F59E0B',
+                        lusionEmerald: '#10B981',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts (UI/UX Pro Max: Bricolage Grotesque, Instrument Sans & JetBrains Mono) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Three.js pour le Studio 3D Paramétrique -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* Palette Unie Sans Dégradés — Editorial Tech & Blueprint */
+        :root {
+            --bg-void: #0B0F17;
+            --surface-glass: #131A26;
+            --border-subtle: #243044;
+            --accent-cyan: #38BDF8;
+            --accent-indigo: #2563EB;
+            --accent-magenta: #F59E0B;
+            --accent-emerald: #10B981;
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-void);
+            color: #F8FAFC;
+            font-family: 'Instrument Sans', sans-serif;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Bricolage Grotesque', sans-serif;
+        }
+
+        .lusion-glass {
+            background: var(--surface-glass);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 10px 24px rgba(2, 6, 23, 0.35);
+            transition: transform 0.28s var(--ease-out-expo), border-color 0.28s ease, box-shadow 0.28s ease;
+        }
+
+        .lusion-glass-hover:hover {
+            transform: translateY(-3px);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 14px 28px rgba(2, 6, 23, 0.45);
+        }
+
+        /* Accessibilité clavier : anneau de focus net */
+        a:focus-visible,
+        button:focus-visible,
+        input:focus-visible,
+        textarea:focus-visible {
+            outline: 2px solid var(--accent-cyan);
+            outline-offset: 2px;
+        }
+
+        .nav-link-active {
+            color: var(--accent-cyan) !important;
+        }
+
+        .lusion-gradient-text {
+            color: var(--accent-cyan);
+        }
+
+        .lusion-pill-primary {
+            background-color: var(--accent-indigo);
+            color: #FFFFFF;
+            transition: transform 0.22s var(--ease-out-expo), background-color 0.22s ease, box-shadow 0.22s ease;
+        }
+
+        .lusion-pill-primary:hover {
+            transform: translateY(-2px);
+            background-color: #1D4ED8;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+        }
+
+        .lusion-pill-primary:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        #ambient-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(18px);
+            transition: opacity 0.65s var(--ease-out-expo), transform 0.65s var(--ease-out-expo);
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .reveal { opacity: 1; transform: none; transition: none; }
+            * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-lusionCyan/30 selection:text-white">
+
+    <!-- Arrière-plan ambiant Canvas 2D réactif à la souris -->
+    <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+
+    <!-- Barre de progression de lecture -->
+    <div id="scroll-progress" class="fixed top-0 left-0 h-[3px] bg-lusionCyan z-50 w-0"></div>
+
+    <!-- Navigation principale -->
+    <header class="fixed top-0 left-0 right-0 z-40 px-4 sm:px-6 pt-4">
+        <div class="max-w-7xl mx-auto lusion-glass rounded-full px-5 sm:px-7 py-3 flex items-center justify-between gap-4">
+            <a href="#accueil" class="flex items-center gap-2.5 group">
+                <span class="w-8 h-8 rounded-full bg-lusionIndigo flex items-center justify-center font-display font-extrabold text-xs text-white">JH</span>
+                <span class="font-display font-bold tracking-tight text-sm sm:text-base text-white">Jehu</span>
+            </a>
+
+            <!-- Liens desktop -->
+            <nav class="hidden lg:flex items-center gap-7 text-xs font-medium tracking-wider uppercase text-slate-300" aria-label="Navigation principale">
+                <a href="#accueil" class="nav-link hover:text-lusionCyan transition-colors">Univers</a>
+                <a href="#competences" class="nav-link hover:text-lusionCyan transition-colors">Compétences</a>
+                <a href="#projets" class="nav-link hover:text-lusionCyan transition-colors">Notions &amp; Projets</a>
+                <a href="#modeles-3d" class="nav-link hover:text-lusionMagenta transition-colors flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-lusionCyan animate-ping"></span>
+                    <span>Studio 3D</span>
+                </a>
+                <a href="#certifications" class="nav-link hover:text-lusionEmerald transition-colors">Badges</a>
+                <a href="#capacites" class="nav-link hover:text-lusionCyan transition-colors">Capacités</a>
+            </nav>
+
+            <div class="flex items-center gap-2">
+                <a href="#contact" class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full lusion-pill-primary text-xs font-bold uppercase tracking-wider">
+                    Contact
+                </a>
+                <button id="mobile-menu-btn" type="button" aria-label="Ouvrir le menu" class="lg:hidden w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-200 hover:text-lusionCyan">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Menu mobile -->
+        <div id="mobile-menu" class="hidden lg:hidden max-w-7xl mx-auto mt-2 lusion-glass rounded-3xl p-4 flex-col gap-2 text-sm font-medium">
+            <a href="#accueil" class="mobile-nav-link px-4 py-2.5 rounded-xl hover:bg-white/5">Univers</a>
+            <a href="#competences" class="mobile-nav-link px-4 py-2.5 rounded-xl hover:bg-white/5">Compétences</a>
+            <a href="#projets" class="mobile-nav-link px-4 py-2.5 rounded-xl hover:bg-white/5">Notions &amp; Projets</a>
+            <a href="#modeles-3d" class="mobile-nav-link px-4 py-2.5 rounded-xl hover:bg-white/5 text-lusionCyan">Studio 3D</a>
+            <a href="#certifications" class="mobile-nav-link px-4 py-2.5 rounded-xl hover:bg-white/5 text-lusionEmerald">Badges &amp; Certifications</a>
+            <a href="#capacites" class="mobile-nav-link px-4 py-2.5 rounded-xl hover:bg-white/5">Capacités</a>
+            <a href="#contact" class="mobile-nav-link px-4 py-2.5 rounded-xl bg-white/10 text-center mt-1">Contact</a>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-32 pb-20 space-y-28">
+
+        <!-- 1. HERO / ACCUEIL -->
+        <section id="accueil" class="grid lg:grid-cols-12 gap-10 items-center min-h-[70vh]">
+            <div class="lg:col-span-7 space-y-6">
+                <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full lusion-glass text-xs font-mono text-lusionCyan">
+                    <span class="w-2 h-2 rounded-full bg-lusionEmerald animate-pulse"></span>
+                    <span>Designer 3D Autodidacte • 4–5 ans d’expérience</span>
+                </div>
+
+                <h1 class="font-display font-extrabold text-4xl sm:text-6xl leading-[1.06] tracking-tight">
+                    Modélisation 3D<br>
+                    <span class="lusion-gradient-text">Paramétrique</span>, Blender &amp; C++
+                </h1>
+
+                <p class="text-slate-300 text-base sm:text-lg max-w-2xl leading-relaxed">
+                    Je suis <strong class="text-white">Jehu</strong>, un jeune designer 3D autodidacte qui crée des modèles 3D depuis <strong class="text-white">4 à 5 ans</strong>. Je possède un niveau intermédiaire en modélisation 3D paramétrique, les bases de <strong class="text-white">Blender</strong> et du <strong class="text-white">C++</strong>, ainsi que les bases en <strong class="text-lusionEmerald">cybersécurité</strong>.
+                </p>
+
+                <div class="flex flex-wrap items-center gap-3 pt-2">
+                    <a href="#modeles-3d" class="lusion-pill-primary px-6 py-3 rounded-full text-sm font-bold inline-flex items-center gap-2">
+                        <i class="fa-solid fa-cube"></i> Explorer le Studio 3D
+                    </a>
+                    <a href="#certifications" class="lusion-glass lusion-glass-hover px-6 py-3 rounded-full text-sm font-semibold inline-flex items-center gap-2 text-slate-200">
+                        <i class="fa-solid fa-shield-halved text-lusionEmerald"></i> Voir mes badges
+                    </a>
+                </div>
+            </div>
+
+            <!-- Carte specs hybrides -->
+            <div class="lg:col-span-5">
+                <div class="lusion-glass lusion-glass-hover rounded-3xl p-6 font-mono text-xs sm:text-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                        </div>
+                        <span class="text-slate-400 text-[11px]">jehu_profil_3d_sec.json</span>
+                    </div>
+                    <pre class="overflow-x-auto whitespace-pre-wrap break-words leading-relaxed text-slate-300"><span class="text-lusionIndigo">const</span> <span class="text-lusionCyan">jehuProfil</span> = {
+  nom: <span class="text-amber-300">"Jehu"</span>,
+  parcours: <span class="text-amber-300">"Designer 3D autodidacte (4-5 ans)"</span>,
+  modelisation3D: {
+    parametrique: <span class="text-emerald-300">"Niveau intermédiaire"</span>,
+    blender: <span class="text-emerald-300">"Bases (maillage, rendu, scène)"</span>,
+    cpp: <span class="text-emerald-300">"Bases (logique, types, mémoire)"</span>
+  },
+  cybersecurite: <span class="text-lusionCyan">"Bases (réseau, hygiène, MFA)"</span>
+};</pre>
+                    <div class="flex items-center justify-between pt-3 border-t border-white/10 text-[11px]">
+                        <span class="text-lusionEmerald"><i class="fa-solid fa-circle-check mr-1"></i>Autodidacte • 4–5 ans 3D</span>
+                        <span class="text-slate-400">3D • C++ • SEC</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. COMPÉTENCES -->
+        <section id="competences" class="space-y-8 reveal">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <p class="font-mono text-xs uppercase tracking-widest text-lusionCyan mb-2">[01] Stack &amp; Savoir-faire</p>
+                    <h2 class="font-display font-bold text-3xl sm:text-4xl">Compétences Informatiques</h2>
+                </div>
+                <div class="flex flex-wrap gap-2" role="tablist" aria-label="Filtrer les compétences">
+                    <button type="button" data-skill-filter="all" class="skill-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-lusionCyan text-lusionVoid transition-colors">Toutes</button>
+                    <button type="button" data-skill-filter="3d" class="skill-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold lusion-glass text-slate-300 hover:text-white transition-colors">3D &amp; Blender</button>
+                    <button type="button" data-skill-filter="cyber" class="skill-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold lusion-glass text-slate-300 hover:text-white transition-colors">Cybersécurité</button>
+                    <button type="button" data-skill-filter="web" class="skill-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold lusion-glass text-slate-300 hover:text-white transition-colors">C++ &amp; Web</button>
+                </div>
+            </div>
+            <div id="skills-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- 3. NOTIONS & PROJETS -->
+        <section id="projets" class="space-y-8 reveal">
+            <div>
+                <p class="font-mono text-xs uppercase tracking-widest text-lusionMagenta mb-2">[02] 4–5 ans de pratique &amp; apprentissage</p>
+                <h2 class="font-display font-bold text-3xl sm:text-4xl">Notions &amp; Projets Réalisés</h2>
+            </div>
+            <div id="projects-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <!-- 4. STUDIO 3D PARAMÉTRIQUE -->
+        <section id="modeles-3d" class="space-y-8 reveal">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <p class="font-mono text-xs uppercase tracking-widest text-lusionCyan mb-2">[03] Démonstration WebGL</p>
+                    <h2 class="font-display font-bold text-3xl sm:text-4xl">Studio 3D Paramétrique</h2>
+                </div>
+                <div class="flex items-center gap-3 lusion-glass rounded-full px-4 py-2">
+                    <label for="param-slider" class="font-mono text-xs text-slate-300 whitespace-nowrap">Variable N = <span id="param-value" class="text-lusionCyan font-bold">10</span></label>
+                    <input id="param-slider" type="range" min="4" max="24" value="10" class="w-28 sm:w-36 accent-cyan-400 cursor-pointer">
+                </div>
+            </div>
+
+            <div class="lusion-glass rounded-3xl p-3 sm:p-4">
+                <div id="viewer-3d-container" class="relative w-full h-[380px] sm:h-[460px] rounded-2xl overflow-hidden bg-black/50 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none">
+                    <canvas id="studio-3d-canvas" class="w-full h-full block"></canvas>
+                    <div class="absolute top-4 left-4 pointer-events-none">
+                        <span class="px-3 py-1 rounded-full bg-black/60 backdrop-blur border border-white/10 font-mono text-[10px] text-slate-300">
+                            <i class="fa-solid fa-hand-pointer text-lusionCyan mr-1"></i> Glisser pour pivoter
+                        </span>
+                    </div>
+                    <div class="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                        <span id="active-3d-title" class="px-3.5 py-1.5 rounded-full bg-black/60 backdrop-blur border border-white/10 font-mono text-xs text-lusionCyan">Engrenage Paramétrique</span>
+                        <div class="flex items-center gap-2 pointer-events-auto">
+                            <button id="toggle-wireframe-btn" type="button" class="px-3.5 py-1.5 rounded-full bg-black/60 hover:bg-lusionCyan hover:text-lusionVoid backdrop-blur border border-white/15 font-mono text-xs transition-colors">Wireframe</button>
+                            <button id="toggle-rotate-btn" type="button" class="px-3.5 py-1.5 rounded-full bg-black/60 hover:bg-lusionMagenta hover:text-lusionVoid backdrop-blur border border-white/15 font-mono text-xs transition-colors">Auto-rotation : ON</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="models-3d-grid" class="grid sm:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- 5. CERTIFICATIONS & BADGES -->
+        <section id="certifications" class="space-y-8 reveal">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <p class="font-mono text-xs uppercase tracking-widest text-lusionEmerald mb-2">[04] Preuves vérifiées</p>
+                    <h2 class="font-display font-bold text-3xl sm:text-4xl">Certifications &amp; Badges</h2>
+                </div>
+                <button id="open-add-badge-modal" type="button" class="admin-only hidden inline-flex items-center gap-2 px-4 py-2 rounded-full lusion-glass lusion-glass-hover text-xs font-semibold text-lusionEmerald">
+                    <i class="fa-solid fa-plus"></i> Ajouter un badge
+                </button>
+            </div>
+            <div id="badges-grid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+        </section>
+
+        <!-- 5.5 COFFRE-FORT LOCAL (SAUVEGARDE MODÈLES 3D & BADGES — MODE ADMIN UNIQUEMENT) -->
+        <section id="coffre-fort" class="admin-only hidden reveal">
+            <div class="lusion-glass rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="space-y-2 max-w-2xl">
+                    <p class="font-mono text-xs uppercase tracking-widest text-lusionIndigo">[04.5] Persistance &amp; Archive</p>
+                    <h3 class="font-display font-bold text-2xl text-white">Coffre-fort local : Modèles 3D &amp; Badges</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Vos réglages de modèles 3D (variable <span class="font-mono text-lusionCyan">N</span>, modèle actif, mode filaire) et vos badges sont sauvegardés automatiquement dans le navigateur (<span class="font-mono text-slate-200">localStorage</span>). Vous pouvez également les exporter en fichier JSON pour ne rien perdre.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-3 pt-1 font-mono text-[11px] text-slate-400">
+                        <span id="vault-status-models" class="px-2.5 py-1 rounded-full bg-black/40 border border-white/10 text-lusionCyan">3D : —</span>
+                        <span id="vault-status-badges" class="px-2.5 py-1 rounded-full bg-black/40 border border-white/10 text-lusionEmerald">Badges : —</span>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                    <button id="export-vault-btn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full lusion-pill-primary text-xs font-bold">
+                        <i class="fa-solid fa-download"></i> Exporter JSON
+                    </button>
+                    <label class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full lusion-glass lusion-glass-hover text-xs font-semibold text-white cursor-pointer">
+                        <i class="fa-solid fa-upload text-lusionCyan"></i> Importer JSON
+                        <input id="import-vault-input" type="file" accept="application/json,.json" class="hidden">
+                    </label>
+                    <button id="reset-vault-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/5 hover:bg-rose-500/20 border border-white/10 hover:border-rose-400/50 text-xs font-semibold text-slate-300 hover:text-rose-300 transition-colors">
+                        <i class="fa-solid fa-rotate-left"></i> Réinitialiser
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. CAPACITÉS -->
+        <section id="capacites" class="space-y-8 reveal">
+            <div>
+                <p class="font-mono text-xs uppercase tracking-widest text-lusionCyan mb-2">[05] Valeur ajoutée</p>
+                <h2 class="font-display font-bold text-3xl sm:text-4xl">Ce que je suis désormais capable de faire</h2>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-6">
+                <div class="lusion-glass lusion-glass-hover rounded-3xl p-6 space-y-3">
+                    <div class="w-10 h-10 rounded-2xl bg-lusionCyan/15 text-lusionCyan flex items-center justify-center"><i class="fa-solid fa-compass-drafting"></i></div>
+                    <h3 class="font-display font-bold text-lg">Concevoir des pièces 3D paramétriques</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">Modéliser de manière paramétrique à un niveau intermédiaire (contraintes, cotes et variables) après 4–5 ans de pratique 3D autodidacte.</p>
+                </div>
+                <div class="lusion-glass lusion-glass-hover rounded-3xl p-6 space-y-3">
+                    <div class="w-10 h-10 rounded-2xl bg-amber-400/15 text-amber-300 flex items-center justify-center"><i class="fa-solid fa-cubes"></i></div>
+                    <h3 class="font-display font-bold text-lg">Travailler sur Blender &amp; écrire du C++ de base</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">Utiliser les bases de Blender pour la mise en scène et le maillage, tout en développant une logique algorithmique avec les bases du C++.</p>
+                </div>
+                <div class="lusion-glass lusion-glass-hover rounded-3xl p-6 space-y-3">
+                    <div class="w-10 h-10 rounded-2xl bg-lusionEmerald/15 text-lusionEmerald flex items-center justify-center"><i class="fa-solid fa-shield-halved"></i></div>
+                    <h3 class="font-display font-bold text-lg">Appliquer les bases de la cybersécurité</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">Comprendre les fondamentaux réseau et de sécurité (mots de passe robustes, double authentification, prévention du phishing et sauvegarde).</p>
+                </div>
+                <div class="lusion-glass lusion-glass-hover rounded-3xl p-6 space-y-3">
+                    <div class="w-10 h-10 rounded-2xl bg-lusionIndigo/20 text-indigo-300 flex items-center justify-center"><i class="fa-solid fa-code"></i></div>
+                    <h3 class="font-display font-bold text-lg">Apprendre en autonomie et documenter</h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">Progresser en autodidacte, tester, corriger ses erreurs et conserver ses modèles 3D et badges de façon organisée.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. CONTACT -->
+        <section id="contact" class="reveal">
+            <div class="lusion-glass rounded-3xl p-6 sm:p-10 grid lg:grid-cols-12 gap-8 items-start">
+                <div class="lg:col-span-5 space-y-4">
+                    <p class="font-mono text-xs uppercase tracking-widest text-lusionCyan">[06] Échanger</p>
+                    <h2 class="font-display font-bold text-3xl sm:text-4xl">Contacter Jehu</h2>
+                    <p class="text-sm text-slate-300 leading-relaxed">Un projet de modélisation 3D paramétrique, une scène Blender, des exercices en C++ ou un échange autour de la cybersécurité ? Envoyez-moi un message.</p>
+                    <button id="copy-email-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 hover:border-lusionCyan text-xs font-mono transition-colors">
+                        <i class="fa-regular fa-copy text-lusionCyan"></i>
+                        <span>jehu.3d.sec@example.com</span>
+                    </button>
+                </div>
+                <form id="contact-form" class="lg:col-span-7 space-y-4" novalidate>
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <input id="contact-name" type="text" placeholder="Votre nom" required class="w-full px-4 py-3 rounded-2xl bg-black/40 border border-white/10 text-sm text-white placeholder-slate-400">
+                        <input id="contact-email" type="email" placeholder="Votre e-mail" required class="w-full px-4 py-3 rounded-2xl bg-black/40 border border-white/10 text-sm text-white placeholder-slate-400">
+                    </div>
+                    <textarea id="contact-message" rows="4" placeholder="Votre message..." required class="w-full px-4 py-3 rounded-2xl bg-black/40 border border-white/10 text-sm text-white placeholder-slate-400 resize-none"></textarea>
+                    <button type="submit" class="lusion-pill-primary px-6 py-3 rounded-full text-sm font-bold inline-flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane"></i> Envoyer le message
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer class="border-t border-white/10 py-8 px-4 text-center text-xs text-slate-400 font-mono space-y-2">
+        <div>© 2026 Jehu — Designer 3D Autodidacte (Paramétrique &amp; Blender) • Bases C++ &amp; Cybersécurité.</div>
+        <div>
+            <button id="toggle-admin-mode-btn" type="button" class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 hover:text-lusionCyan transition-colors" title="Basculer entre le mode Visiteur et le mode Admin">
+                <i class="fa-solid fa-lock"></i>
+                <span id="admin-mode-label">Mode Visiteur</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- MODALE : AJOUTER / MODIFIER UN BADGE -->
+    <div id="badge-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="badge-modal-title">
+        <div class="lusion-glass rounded-3xl w-full max-w-md p-6 space-y-5 relative">
+            <div class="flex items-center justify-between">
+                <h3 id="badge-modal-title" class="font-display font-bold text-xl">Ajouter un badge</h3>
+                <button id="close-badge-modal-btn" type="button" aria-label="Fermer" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="badge-form" class="space-y-4">
+                <input type="hidden" id="badge-slot-id">
+                <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+                        <img id="badge-preview-img" src="" alt="Aperçu du badge" class="hidden w-full h-full object-contain">
+                        <i id="badge-upload-icon" class="fa-solid fa-award text-2xl text-lusionEmerald"></i>
+                    </div>
+                    <label class="flex-1 cursor-pointer px-4 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-dashed border-white/20 text-xs text-center transition-colors">
+                        <span id="badge-file-label">Importer une image (PNG, JPG, SVG)</span>
+                        <input id="badge-image-input" type="file" accept="image/*" class="hidden">
+                    </label>
+                </div>
+                <input id="badge-title-input" type="text" placeholder="Titre (ex: Introduction to Cybersecurity)" required class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm text-white">
+                <input id="badge-issuer-input" type="text" placeholder="Organisme (ex: Cisco Networking Academy)" required class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm text-white">
+                <input id="badge-date-input" type="text" placeholder="Date (ex: 2026)" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm text-white">
+                <input id="badge-url-input" type="url" placeholder="Lien de vérification Credly (optionnel)" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm text-white">
+                <div class="flex justify-end gap-2 pt-2">
+                    <button id="cancel-badge-modal-btn" type="button" class="px-4 py-2 rounded-full bg-white/5 hover:bg-white/10 text-xs font-semibold">Annuler</button>
+                    <button type="submit" class="lusion-pill-primary px-5 py-2 rounded-full text-xs font-bold">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE : VERROUILLAGE MODE ADMIN (MOT DE PASSE) -->
+    <div id="admin-auth-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="admin-auth-title">
+        <div class="lusion-glass rounded-3xl w-full max-w-sm p-6 space-y-5 relative">
+            <div class="flex items-center justify-between">
+                <h3 id="admin-auth-title" class="font-display font-bold text-xl flex items-center gap-2">
+                    <i class="fa-solid fa-lock text-lusionCyan text-base"></i> Accès Admin
+                </h3>
+                <button id="close-admin-auth-btn" type="button" aria-label="Fermer" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-slate-300">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Entrez votre mot de passe pour déverrouiller la gestion des badges et du coffre-fort local.
+            </p>
+            <form id="admin-auth-form" class="space-y-4">
+                <input id="admin-password-input" type="password" placeholder="Mot de passe Admin" required autocomplete="current-password" class="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm text-white placeholder-slate-400">
+                <p id="admin-auth-error" class="hidden text-xs text-rose-400 font-mono">Mot de passe incorrect.</p>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button id="cancel-admin-auth-btn" type="button" class="px-4 py-2 rounded-full bg-white/5 hover:bg-white/10 text-xs font-semibold">Annuler</button>
+                    <button type="submit" class="lusion-pill-primary px-5 py-2 rounded-full text-xs font-bold">Déverrouiller</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST DE NOTIFICATION -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 hidden px-5 py-3 rounded-2xl lusion-glass border border-lusionCyan/40 text-xs font-medium text-white shadow-2xl"></div>
+
+    <!-- SCRIPT PRINCIPAL -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Mode Admin : verrouillé par mot de passe (par défaut : Jehu3D2026)
+            // Note cybersécurité : protection côté client uniquement (ne protège pas contre l'inspection du code source).
+            const ADMIN_PASS = 'Jehu3D2026';
+            let isAdminMode = false;
+
+            function applyAdminMode() {
+                document.querySelectorAll('.admin-only').forEach(el => {
+                    el.classList.toggle('hidden', !isAdminMode);
+                });
+                const label = document.getElementById('admin-mode-label');
+                const btn = document.getElementById('toggle-admin-mode-btn');
+                if (label && btn) {
+                    label.textContent = isAdminMode ? 'Mode Admin actif (quitter)' : 'Mode Visiteur';
+                    btn.classList.toggle('text-lusionEmerald', isAdminMode);
+                    btn.classList.toggle('text-slate-500', !isAdminMode);
+                }
+            }
+
+            // Toast utilitaire (remplace alert)
+            function showToast(msg) {
+                const toast = document.getElementById('toast');
+                if (!toast) return;
+                toast.textContent = msg;
+                toast.classList.remove('hidden');
+                clearTimeout(window.__toastTimer);
+                window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+            }
+
+            // 0. STRUCTURE CENTRALISÉE DE STOCKAGE (MODÈLES 3D & BADGES)
+            const VAULT_KEY = 'portfolio_vault_v1';
+            const DEFAULT_MODELS_3D = [
+                { id: 'gear', title: 'Engrenage Paramétrique', desc: 'Nombre de dents contrôlé par N', type: 'builtin' },
+                { id: 'torus', title: 'Nœud Torique Géodésique', desc: 'Topologie lissée variable par N', type: 'builtin' },
+                { id: 'poly', title: 'Polyèdre à Facettes', desc: 'Subdivision dynamique par N', type: 'builtin' }
+            ];
+            const DEFAULT_BADGES = [
+                {
+                    id: 'cisco-intro-cyber',
+                    isEmpty: false,
+                    title: 'Introduction to Cybersecurity',
+                    issuer: 'Cisco Networking Academy',
+                    status: 'Verified',
+                    date: '2026',
+                    imageSrc: 'introduction-to-cybersecurity.png',
+                    verifyUrl: ''
+                },
+                { id: 'slot-2', isEmpty: true },
+                { id: 'slot-3', isEmpty: true },
+                { id: 'slot-4', isEmpty: true }
+            ];
+
+            function getDefaultVault() {
+                return {
+                    version: 1,
+                    updatedAt: new Date().toISOString(),
+                    studio3D: {
+                        activeModelId: 'gear',
+                        paramN: 10,
+                        wireframe: false,
+                        autoRotate: true,
+                        models: JSON.parse(JSON.stringify(DEFAULT_MODELS_3D))
+                    },
+                    badges: JSON.parse(JSON.stringify(DEFAULT_BADGES))
+                };
+            }
+
+            function loadVault() {
+                try {
+                    const raw = localStorage.getItem(VAULT_KEY);
+                    if (!raw) return getDefaultVault();
+                    const parsed = JSON.parse(raw);
+                    return {
+                        ...getDefaultVault(),
+                        ...parsed,
+                        studio3D: {
+                            ...getDefaultVault().studio3D,
+                            ...(parsed.studio3D || {})
+                        },
+                        badges: Array.isArray(parsed.badges) ? parsed.badges : JSON.parse(JSON.stringify(DEFAULT_BADGES))
+                    };
+                } catch {
+                    return getDefaultVault();
+                }
+            }
+
+            let vault = loadVault();
+
+            function updateVaultStatusUI() {
+                const modelsEl = document.getElementById('vault-status-models');
+                const badgesEl = document.getElementById('vault-status-badges');
+                if (modelsEl) {
+                    const count = vault.studio3D.models ? vault.studio3D.models.length : 3;
+                    modelsEl.textContent = `3D : ${count} modèles (N=${vault.studio3D.paramN})`;
+                }
+                if (badgesEl) {
+                    const activeBadges = vault.badges.filter(b => !b.isEmpty).length;
+                    badgesEl.textContent = `Badges : ${activeBadges}/${vault.badges.length} remplis`;
+                }
+            }
+
+            function saveVault() {
+                vault.updatedAt = new Date().toISOString();
+                try {
+                    localStorage.setItem(VAULT_KEY, JSON.stringify(vault));
+                } catch {
+                    showToast('Espace de stockage local saturé.');
+                }
+                updateVaultStatusUI();
+            }
+
+            // 1. MENU MOBILE & BARRE DE PROGRESSION
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuBtn.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+                mobileMenu.classList.toggle('flex');
+            });
+            document.querySelectorAll('.mobile-nav-link').forEach(link => {
+                link.addEventListener('click', () => {
+                    mobileMenu.classList.add('hidden');
+                    mobileMenu.classList.remove('flex');
+                });
+            });
+
+            const progressBar = document.getElementById('scroll-progress');
+            window.addEventListener('scroll', () => {
+                const h = document.documentElement.scrollHeight - window.innerHeight;
+                const pct = h > 0 ? (window.scrollY / h) * 100 : 0;
+                progressBar.style.width = `${pct}%`;
+            }, { passive: true });
+
+            // 2. ARRIÈRE-PLAN AMBIANT CANVAS 2D
+            (function initAmbientCanvas() {
+                const canvas = document.getElementById('ambient-canvas');
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+
+                let w = 0, h = 0;
+                const mouse = { x: window.innerWidth * 0.5, y: window.innerHeight * 0.35 };
+                function resize() {
+                    w = canvas.width = window.innerWidth;
+                    h = canvas.height = window.innerHeight;
+                }
+                resize();
+                window.addEventListener('resize', resize);
+                window.addEventListener('mousemove', (e) => {
+                    mouse.x = e.clientX;
+                    mouse.y = e.clientY;
+                }, { passive: true });
+
+                const orbs = [
+                    { x: 0.2, y: 0.25, r: 220, color: 'rgba(56, 189, 248, 0.08)' },
+                    { x: 0.8, y: 0.35, r: 250, color: 'rgba(37, 99, 235, 0.08)' },
+                    { x: 0.55, y: 0.8, r: 200, color: 'rgba(16, 185, 129, 0.07)' }
+                ];
+
+                let t = 0;
+                function draw() {
+                    t += 1;
+                    ctx.clearRect(0, 0, w, h);
+                    orbs.forEach((orb, idx) => {
+                        const ox = (orb.x + Math.sin(t * 0.004 + idx) * 0.06) * w + (mouse.x - w * 0.5) * 0.03;
+                        const oy = (orb.y + Math.cos(t * 0.003 + idx) * 0.05) * h + (mouse.y - h * 0.5) * 0.03;
+                        ctx.fillStyle = orb.color;
+                        ctx.beginPath();
+                        ctx.arc(ox, oy, orb.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    requestAnimationFrame(draw);
+                }
+                draw();
+            })();
+
+            // 3. COMPÉTENCES FILTRABLES
+            const skillsData = [
+                { name: 'Modélisation 3D Paramétrique', cat: '3d', level: 78, detail: 'Niveau intermédiaire • 4–5 ans de pratique 3D, variables & contraintes' },
+                { name: 'Blender (Bases)', cat: '3d', level: 62, detail: 'Navigation, modélisation de base, matériaux & aperçu de scène' },
+                { name: 'Three.js / WebGL', cat: '3d', level: 65, detail: 'Visualisation interactive de géométries dans le navigateur' },
+                { name: 'C++ (Bases)', cat: 'web', level: 55, detail: 'Variables, conditions, boucles, fonctions & logique algorithmique' },
+                { name: 'Cybersécurité (Bases)', cat: 'cyber', level: 52, detail: 'Notions réseau, MFA, mots de passe, phishing & hygiène numérique' },
+                { name: 'HTML / CSS / JavaScript', cat: 'web', level: 70, detail: 'Interface responsive, interactivité DOM & sauvegarde locale' }
+            ];
+
+            const skillsGrid = document.getElementById('skills-grid');
+            function renderSkills(filter) {
+                skillsGrid.innerHTML = '';
+                skillsData
+                    .filter(s => filter === 'all' || s.cat === filter)
+                    .forEach(s => {
+                        const color = s.cat === '3d' ? 'bg-lusionCyan' : s.cat === 'cyber' ? 'bg-lusionEmerald' : 'bg-lusionMagenta';
+                        const card = document.createElement('div');
+                        card.className = 'lusion-glass lusion-glass-hover rounded-3xl p-6 space-y-3';
+                        card.innerHTML = `
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-display font-bold text-base text-white">${s.name}</h3>
+                                <span class="font-mono text-xs text-slate-300">${s.level}%</span>
+                            </div>
+                            <p class="text-xs text-slate-400">${s.detail}</p>
+                            <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+                                <div class="h-full ${color} rounded-full transition-all duration-700" style="width: ${s.level}%"></div>
+                            </div>
+                        `;
+                        skillsGrid.appendChild(card);
+                    });
+            }
+            renderSkills('all');
+
+            document.querySelectorAll('.skill-filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.skill-filter-btn').forEach(b => {
+                        b.className = 'skill-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold lusion-glass text-slate-300 hover:text-white transition-colors';
+                    });
+                    btn.className = 'skill-filter-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-lusionCyan text-lusionVoid transition-colors';
+                    renderSkills(btn.getAttribute('data-skill-filter'));
+                });
+            });
+
+            // 4. NOTIONS & PROJETS
+            const projectsData = [
+                {
+                    title: 'Pièces & Engrenages Paramétriques (4–5 ans 3D)',
+                    tag: '3D Paramétrique • Intermédiaire',
+                    desc: 'Conception de modèles 3D évolutifs pilotés par paramètres et contraintes géométriques, issue de 4 à 5 ans de pratique autodidacte.',
+                    notions: ['Paramètres', 'Contraintes', '4–5 ans 3D']
+                },
+                {
+                    title: 'Scènes & Objets sur Blender',
+                    tag: 'Blender • Bases',
+                    desc: 'Création et manipulation d’objets 3D, gestion des transformations, maillages simples et mise en valeur visuelle sous Blender.',
+                    notions: ['Blender', 'Maillage', 'Éclairage']
+                },
+                {
+                    title: 'Programmes & Logique en C++',
+                    tag: 'C++ • Bases',
+                    desc: 'Prise en main de la syntaxe C++, des types de données, des structures de contrôle et de la résolution de problèmes pas à pas.',
+                    notions: ['C++', 'Algorithmique', 'Logique']
+                },
+                {
+                    title: 'Initiation & Bonnes Pratiques Cybersécurité',
+                    tag: 'Cybersécurité • Bases',
+                    desc: 'Apprentissage des bases de la cybersécurité : compréhension des menaces courantes, sécurité des comptes et hygiène numérique.',
+                    notions: ['Cisco NetAcad', 'Hygiène Sec', 'Réseaux']
+                }
+            ];
+
+            const projectsGrid = document.getElementById('projects-grid');
+            projectsData.forEach(p => {
+                const card = document.createElement('article');
+                card.className = 'lusion-glass lusion-glass-hover rounded-3xl p-6 flex flex-col justify-between gap-4';
+                card.innerHTML = `
+                    <div class="space-y-3">
+                        <span class="inline-block px-3 py-1 rounded-full bg-white/5 border border-white/10 font-mono text-[10px] uppercase tracking-wider text-lusionCyan">${p.tag}</span>
+                        <h3 class="font-display font-bold text-xl text-white">${p.title}</h3>
+                        <p class="text-sm text-slate-300 leading-relaxed">${p.desc}</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+                        ${p.notions.map(n => `<span class="px-2.5 py-1 rounded-lg bg-black/40 font-mono text-[11px] text-slate-300">${n}</span>`).join('')}
+                    </div>
+                `;
+                projectsGrid.appendChild(card);
+            });
+
+            // 5. STUDIO 3D PARAMÉTRIQUE
+            (function initStudio3D() {
+                const container = document.getElementById('viewer-3d-container');
+                const canvas = document.getElementById('studio-3d-canvas');
+                const slider = document.getElementById('param-slider');
+                const paramValue = document.getElementById('param-value');
+                const activeTitle = document.getElementById('active-3d-title');
+                const wireframeBtn = document.getElementById('toggle-wireframe-btn');
+                const rotateBtn = document.getElementById('toggle-rotate-btn');
+                const modelsGrid = document.getElementById('models-3d-grid');
+
+                const models = vault.studio3D.models && vault.studio3D.models.length
+                    ? vault.studio3D.models
+                    : JSON.parse(JSON.stringify(DEFAULT_MODELS_3D));
+
+                let activeModelId = vault.studio3D.activeModelId || 'gear';
+                let paramN = Number(vault.studio3D.paramN) || 10;
+                let wireframe = Boolean(vault.studio3D.wireframe);
+                let autoRotate = vault.studio3D.autoRotate !== false;
+
+                // Synchroniser l'interface avec les données sauvegardées
+                slider.value = paramN;
+                paramValue.textContent = paramN;
+                wireframeBtn.classList.toggle('bg-lusionCyan', wireframe);
+                wireframeBtn.classList.toggle('text-lusionVoid', wireframe);
+                rotateBtn.textContent = `Auto-rotation : ${autoRotate ? 'ON' : 'OFF'}`;
+                const initialModel = models.find(m => m.id === activeModelId) || models[0];
+                if (initialModel) activeTitle.textContent = initialModel.title;
+
+                let renderer = null, scene = null, camera = null, mesh = null;
+                let usingWebGL = false;
+                let isDragging = false, prevX = 0, prevY = 0;
+                let targetRotX = 0.35, targetRotY = 0.5;
+
+                try {
+                    if (window.THREE) {
+                        renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+                        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                        scene = new THREE.Scene();
+                        camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+                        camera.position.set(0, 0, 5.2);
+
+                        scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+                        const keyLight = new THREE.DirectionalLight(0x00F0FF, 1.4);
+                        keyLight.position.set(4, 4, 5);
+                        scene.add(keyLight);
+                        const rimLight = new THREE.DirectionalLight(0xFF2E93, 1.1);
+                        rimLight.position.set(-4, -3, 2);
+                        scene.add(rimLight);
+                        usingWebGL = true;
+                    }
+                } catch (err) {
+                    usingWebGL = false;
+                }
+
+                function resizeViewer() {
+                    const rect = container.getBoundingClientRect();
+                    if (rect.width === 0 || rect.height === 0) return;
+                    if (usingWebGL && renderer && camera) {
+                        renderer.setSize(rect.width, rect.height, false);
+                        camera.aspect = rect.width / rect.height;
+                        camera.updateProjectionMatrix();
+                    } else {
+                        canvas.width = rect.width;
+                        canvas.height = rect.height;
+                    }
+                }
+                resizeViewer();
+                window.addEventListener('resize', resizeViewer);
+
+                function buildGeometry() {
+                    if (usingWebGL && scene) {
+                        if (mesh) {
+                            scene.remove(mesh);
+                            if (mesh.geometry) mesh.geometry.dispose();
+                            if (mesh.material) mesh.material.dispose();
+                        }
+                        let geom;
+                        if (activeModelId === 'gear') {
+                            const shape = new THREE.Shape();
+                            const teeth = paramN;
+                            const outerR = 1.65;
+                            const innerR = 1.32;
+                            for (let i = 0; i < teeth; i++) {
+                                const a0 = (i / teeth) * Math.PI * 2;
+                                const a1 = ((i + 0.35) / teeth) * Math.PI * 2;
+                                const a2 = ((i + 0.5) / teeth) * Math.PI * 2;
+                                const a3 = ((i + 0.85) / teeth) * Math.PI * 2;
+                                if (i === 0) shape.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+                                else shape.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+                                shape.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+                                shape.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+                                shape.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+                            }
+                            shape.closePath();
+                            const hole = new THREE.Path();
+                            hole.absarc(0, 0, 0.52, 0, Math.PI * 2, true);
+                            shape.holes.push(hole);
+                            geom = new THREE.ExtrudeGeometry(shape, { depth: 0.55, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2 });
+                            geom.center();
+                        } else if (activeModelId === 'torus') {
+                            geom = new THREE.TorusKnotGeometry(1.1, 0.34, Math.max(48, paramN * 6), 16, 2, Math.max(2, Math.round(paramN / 5)));
+                        } else {
+                            geom = new THREE.IcosahedronGeometry(1.55, Math.min(3, Math.floor(paramN / 8)));
+                        }
+                        const mat = new THREE.MeshStandardMaterial({
+                            color: 0x00F0FF,
+                            metalness: 0.65,
+                            roughness: 0.22,
+                            wireframe
+                        });
+                        mesh = new THREE.Mesh(geom, mat);
+                        scene.add(mesh);
+                    }
+                }
+
+                function renderModelCards() {
+                    modelsGrid.innerHTML = '';
+                    models.forEach(m => {
+                        const isActive = m.id === activeModelId;
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = `text-left lusion-glass rounded-2xl p-4 transition-all ${isActive ? 'border-lusionCyan bg-lusionCyan/10' : 'lusion-glass-hover'}`;
+                        btn.innerHTML = `
+                            <div class="font-display font-bold text-sm ${isActive ? 'text-lusionCyan' : 'text-white'}">${m.title}</div>
+                            <div class="text-xs text-slate-400 mt-1">${m.desc}</div>
+                        `;
+                        btn.addEventListener('click', () => {
+                            activeModelId = m.id;
+                            activeTitle.textContent = m.title;
+                            vault.studio3D.activeModelId = activeModelId;
+                            saveVault();
+                            renderModelCards();
+                            buildGeometry();
+                        });
+                        modelsGrid.appendChild(btn);
+                    });
+                }
+
+                slider.addEventListener('input', () => {
+                    paramN = parseInt(slider.value, 10);
+                    paramValue.textContent = paramN;
+                    vault.studio3D.paramN = paramN;
+                    saveVault();
+                    buildGeometry();
+                });
+                wireframeBtn.addEventListener('click', () => {
+                    wireframe = !wireframe;
+                    wireframeBtn.classList.toggle('bg-lusionCyan', wireframe);
+                    wireframeBtn.classList.toggle('text-lusionVoid', wireframe);
+                    vault.studio3D.wireframe = wireframe;
+                    saveVault();
+                    buildGeometry();
+                });
+                rotateBtn.addEventListener('click', () => {
+                    autoRotate = !autoRotate;
+                    rotateBtn.textContent = `Auto-rotation : ${autoRotate ? 'ON' : 'OFF'}`;
+                    vault.studio3D.autoRotate = autoRotate;
+                    saveVault();
+                });
+
+                function startDrag(x, y) { isDragging = true; prevX = x; prevY = y; }
+                function moveDrag(x, y) {
+                    if (!isDragging) return;
+                    targetRotY += (x - prevX) * 0.01;
+                    targetRotX += (y - prevY) * 0.01;
+                    prevX = x;
+                    prevY = y;
+                }
+                function endDrag() { isDragging = false; }
+
+                container.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY));
+                window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+                window.addEventListener('mouseup', endDrag);
+                container.addEventListener('touchstart', (e) => { if (e.touches[0]) startDrag(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+                container.addEventListener('touchmove', (e) => { if (e.touches[0]) moveDrag(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+                container.addEventListener('touchend', endDrag);
+
+                renderModelCards();
+                buildGeometry();
+
+                function animate() {
+                    requestAnimationFrame(animate);
+                    if (autoRotate && !isDragging) {
+                        targetRotY += 0.008;
+                        targetRotX += 0.003;
+                    }
+                    if (usingWebGL && mesh && renderer && scene && camera) {
+                        mesh.rotation.x += (targetRotX - mesh.rotation.x) * 0.12;
+                        mesh.rotation.y += (targetRotY - mesh.rotation.y) * 0.12;
+                        renderer.render(scene, camera);
+                    } else {
+                        const ctx2d = canvas.getContext('2d');
+                        if (!ctx2d) return;
+                        ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+                        ctx2d.save();
+                        ctx2d.translate(canvas.width / 2, canvas.height / 2);
+                        ctx2d.rotate(targetRotY);
+                        ctx2d.strokeStyle = '#00F0FF';
+                        ctx2d.lineWidth = 2;
+                        ctx2d.beginPath();
+                        for (let i = 0; i < paramN; i++) {
+                            const a0 = (i / paramN) * Math.PI * 2;
+                            const a1 = ((i + 0.5) / paramN) * Math.PI * 2;
+                            const r1 = 110, r2 = 82;
+                            if (i === 0) ctx2d.moveTo(Math.cos(a0) * r1, Math.sin(a0) * r1);
+                            else ctx2d.lineTo(Math.cos(a0) * r1, Math.sin(a0) * r1);
+                            ctx2d.lineTo(Math.cos(a1) * r2, Math.sin(a1) * r2);
+                        }
+                        ctx2d.closePath();
+                        ctx2d.stroke();
+                        ctx2d.restore();
+                    }
+                }
+                animate();
+            })();
+
+            // 6. CERTIFICATIONS & BADGES
+            (function initBadgesSection() {
+                let badges = vault.badges;
+
+                function saveBadges(list) {
+                    vault.badges = list;
+                    saveVault();
+                }
+
+                const badgesGrid = document.getElementById('badges-grid');
+                const badgeModal = document.getElementById('badge-modal');
+                const badgeForm = document.getElementById('badge-form');
+                const badgeImageInput = document.getElementById('badge-image-input');
+                const badgePreviewImg = document.getElementById('badge-preview-img');
+                const badgeUploadIcon = document.getElementById('badge-upload-icon');
+                const badgeFileLabel = document.getElementById('badge-file-label');
+                let currentTempImageData = '';
+
+                function openBadgeModal(slotId) {
+                    const existing = slotId ? badges.find(b => b.id === slotId && !b.isEmpty) : null;
+                    document.getElementById('badge-slot-id').value = slotId || '';
+                    document.getElementById('badge-title-input').value = existing ? existing.title : '';
+                    document.getElementById('badge-issuer-input').value = existing ? existing.issuer : '';
+                    document.getElementById('badge-date-input').value = existing ? (existing.date || '') : '';
+                    document.getElementById('badge-url-input').value = existing ? (existing.verifyUrl || '') : '';
+                    currentTempImageData = '';
+                    badgePreviewImg.classList.add('hidden');
+                    badgeUploadIcon.classList.remove('hidden');
+                    badgeFileLabel.textContent = 'Importer une image (PNG, JPG, SVG)';
+                    badgeModal.classList.remove('hidden');
+                }
+
+                function closeBadgeModal() {
+                    badgeModal.classList.add('hidden');
+                }
+
+                function renderBadges() {
+                    badgesGrid.innerHTML = '';
+                    const visibleBadges = isAdminMode ? badges : badges.filter(b => !b.isEmpty);
+                    visibleBadges.forEach(badge => {
+                        const card = document.createElement('div');
+                        if (badge.isEmpty) {
+                            card.className = 'rounded-3xl border border-dashed border-white/20 hover:border-lusionEmerald/60 bg-white/[0.02] p-6 flex flex-col items-center justify-center text-center gap-3 min-h-[300px] cursor-pointer transition-colors';
+                            card.innerHTML = `
+                                <div class="w-12 h-12 rounded-2xl bg-lusionEmerald/10 text-lusionEmerald flex items-center justify-center text-lg"><i class="fa-solid fa-plus"></i></div>
+                                <div class="font-display font-bold text-sm text-slate-300">Emplacement réservé</div>
+                                <div class="text-xs text-slate-500">Cliquez pour ajouter un badge</div>
+                            `;
+                            card.addEventListener('click', () => openBadgeModal(badge.id));
+                        } else {
+                            card.className = 'lusion-glass lusion-glass-hover rounded-3xl p-5 flex flex-col justify-between min-h-[300px] gap-4';
+                            const footerHtml = isAdminMode
+                                ? `<div class="flex items-center justify-between pt-3 border-t border-white/10 text-xs">
+                                    ${badge.verifyUrl ? `<a href="${badge.verifyUrl}" target="_blank" rel="noopener" class="text-lusionCyan hover:underline">Vérifier</a>` : `<button type="button" data-edit-id="${badge.id}" class="text-slate-300 hover:text-lusionCyan">Modifier</button>`}
+                                    <button type="button" data-delete-id="${badge.id}" class="text-slate-500 hover:text-rose-400" aria-label="Retirer"><i class="fa-solid fa-trash-can"></i></button>
+                                </div>`
+                                : (badge.verifyUrl
+                                    ? `<div class="flex items-center justify-between pt-3 border-t border-white/10 text-xs">
+                                        <a href="${badge.verifyUrl}" target="_blank" rel="noopener" class="text-lusionCyan hover:underline">Vérifier le badge</a>
+                                    </div>`
+                                    : '');
+                            card.innerHTML = `
+                                <div class="space-y-4">
+                                    <div class="w-full h-36 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-center p-3 overflow-hidden relative">
+                                        <img src="${badge.imageSrc || ''}" alt="${badge.title}" class="badge-card-img max-h-full max-w-full object-contain">
+                                        <div class="badge-fallback-container hidden flex-col items-center justify-center text-center">
+                                            <i class="fa-solid fa-shield-halved text-4xl text-lusionEmerald mb-1"></i>
+                                            <span class="font-mono text-[10px] text-lusionEmerald uppercase font-bold">Cisco Verified</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center justify-between gap-2 mb-1">
+                                            <span class="px-2 py-0.5 rounded-full bg-lusionEmerald/15 text-lusionEmerald font-mono text-[10px] uppercase font-semibold">${badge.status || 'Vérifié'}</span>
+                                            ${badge.date ? `<span class="font-mono text-[10px] text-slate-400">${badge.date}</span>` : ''}
+                                        </div>
+                                        <h3 class="font-display font-bold text-base text-white leading-snug">${badge.title}</h3>
+                                        <p class="text-xs text-slate-400 mt-1">${badge.issuer}</p>
+                                    </div>
+                                </div>
+                                ${footerHtml}
+                            `;
+                            const imgEl = card.querySelector('.badge-card-img');
+                            const fallbackEl = card.querySelector('.badge-fallback-container');
+                            if (!badge.imageSrc) {
+                                imgEl.classList.add('hidden');
+                                fallbackEl.classList.remove('hidden');
+                                fallbackEl.classList.add('flex');
+                            } else {
+                                imgEl.addEventListener('error', () => {
+                                    imgEl.classList.add('hidden');
+                                    fallbackEl.classList.remove('hidden');
+                                    fallbackEl.classList.add('flex');
+                                });
+                            }
+                            const editBtn = card.querySelector('[data-edit-id]');
+                            if (editBtn) editBtn.addEventListener('click', () => openBadgeModal(editBtn.getAttribute('data-edit-id')));
+                            const delBtn = card.querySelector('[data-delete-id]');
+                            if (delBtn) delBtn.addEventListener('click', () => {
+                                const idToReset = delBtn.getAttribute('data-delete-id');
+                                const idx = badges.findIndex(b => b.id === idToReset);
+                                if (idx !== -1) {
+                                    badges[idx] = { id: idToReset, isEmpty: true };
+                                    saveBadges(badges);
+                                    renderBadges();
+                                    showToast('Emplacement libéré.');
+                                }
+                            });
+                        }
+                        badgesGrid.appendChild(card);
+                    });
+                }
+
+                badgeImageInput.addEventListener('change', () => {
+                    const file = badgeImageInput.files && badgeImageInput.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        currentTempImageData = ev.target.result;
+                        badgePreviewImg.src = currentTempImageData;
+                        badgePreviewImg.classList.remove('hidden');
+                        badgeUploadIcon.classList.add('hidden');
+                        badgeFileLabel.textContent = file.name;
+                    };
+                    reader.readAsDataURL(file);
+                });
+
+                badgeForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const slotId = document.getElementById('badge-slot-id').value;
+                    const title = document.getElementById('badge-title-input').value.trim();
+                    const issuer = document.getElementById('badge-issuer-input').value.trim();
+                    const date = document.getElementById('badge-date-input').value.trim();
+                    const verifyUrl = document.getElementById('badge-url-input').value.trim();
+                    if (!title || !issuer) return;
+
+                    if (slotId) {
+                        const idx = badges.findIndex(b => b.id === slotId);
+                        if (idx !== -1) {
+                            badges[idx] = {
+                                id: slotId,
+                                isEmpty: false,
+                                title,
+                                issuer,
+                                status: 'Verified',
+                                date,
+                                imageSrc: currentTempImageData || badges[idx].imageSrc || '',
+                                verifyUrl
+                            };
+                        }
+                    } else {
+                        badges.push({
+                            id: 'badge-' + Date.now(),
+                            isEmpty: false,
+                            title,
+                            issuer,
+                            status: 'Verified',
+                            date,
+                            imageSrc: currentTempImageData || '',
+                            verifyUrl
+                        });
+                    }
+                    saveBadges(badges);
+                    renderBadges();
+                    closeBadgeModal();
+                    showToast(`Badge « ${title} » enregistré !`);
+                });
+
+                document.getElementById('open-add-badge-modal').addEventListener('click', () => openBadgeModal(null));
+                document.getElementById('close-badge-modal-btn').addEventListener('click', closeBadgeModal);
+                document.getElementById('cancel-badge-modal-btn').addEventListener('click', closeBadgeModal);
+                badgeModal.addEventListener('click', (e) => { if (e.target === badgeModal) closeBadgeModal(); });
+                window.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && !badgeModal.classList.contains('hidden')) closeBadgeModal();
+                });
+
+                const adminAuthModal = document.getElementById('admin-auth-modal');
+                const adminAuthForm = document.getElementById('admin-auth-form');
+                const adminPasswordInput = document.getElementById('admin-password-input');
+                const adminAuthError = document.getElementById('admin-auth-error');
+
+                function openAdminAuthModal() {
+                    if (!adminAuthModal) return;
+                    adminPasswordInput.value = '';
+                    adminAuthError.classList.add('hidden');
+                    adminAuthModal.classList.remove('hidden');
+                    setTimeout(() => adminPasswordInput.focus(), 50);
+                }
+
+                function closeAdminAuthModal() {
+                    if (adminAuthModal) adminAuthModal.classList.add('hidden');
+                }
+
+                document.getElementById('close-admin-auth-btn').addEventListener('click', closeAdminAuthModal);
+                document.getElementById('cancel-admin-auth-btn').addEventListener('click', closeAdminAuthModal);
+                adminAuthModal.addEventListener('click', (e) => { if (e.target === adminAuthModal) closeAdminAuthModal(); });
+                window.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && !adminAuthModal.classList.contains('hidden')) closeAdminAuthModal();
+                });
+
+                adminAuthForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const entered = adminPasswordInput.value.trim();
+                    const isValid = entered === ADMIN_PASS;
+                    if (isValid) {
+                        isAdminMode = true;
+                        applyAdminMode();
+                        renderBadges();
+                        closeAdminAuthModal();
+                        showToast('Mode Admin déverrouillé.');
+                    } else {
+                        adminAuthError.classList.remove('hidden');
+                        adminPasswordInput.select();
+                    }
+                });
+
+                const toggleAdminBtn = document.getElementById('toggle-admin-mode-btn');
+                if (toggleAdminBtn) {
+                    toggleAdminBtn.addEventListener('click', () => {
+                        if (isAdminMode) {
+                            isAdminMode = false;
+                            applyAdminMode();
+                            renderBadges();
+                            showToast('Retour au mode Visiteur.');
+                        } else {
+                            openAdminAuthModal();
+                        }
+                    });
+                }
+
+                // Si ?admin=true est dans l'URL, ouvrir la fenêtre de mot de passe au lieu d'activer directement
+                if (new URLSearchParams(window.location.search).get('admin') === 'true') {
+                    openAdminAuthModal();
+                }
+
+                applyAdminMode();
+                renderBadges();
+            })();
+
+            // 6.5 ACTIONS DU COFFRE-FORT (EXPORT / IMPORT / RESET)
+            updateVaultStatusUI();
+
+            document.getElementById('export-vault-btn').addEventListener('click', () => {
+                const blob = new Blob([JSON.stringify(vault, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `portfolio_vault_${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Sauvegarde JSON exportée avec succès !');
+            });
+
+            document.getElementById('import-vault-input').addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const imported = JSON.parse(ev.target.result);
+                        if (!imported || !imported.studio3D || !Array.isArray(imported.badges)) {
+                            showToast('Fichier JSON invalide.');
+                            return;
+                        }
+                        localStorage.setItem(VAULT_KEY, JSON.stringify(imported));
+                        showToast('Sauvegarde importée ! Rechargement...');
+                        setTimeout(() => window.location.reload(), 600);
+                    } catch {
+                        showToast('Erreur lors de la lecture du fichier JSON.');
+                    }
+                };
+                reader.readAsText(file);
+            });
+
+            document.getElementById('reset-vault-btn').addEventListener('click', () => {
+                localStorage.removeItem(VAULT_KEY);
+                showToast('Coffre-fort réinitialisé ! Rechargement...');
+                setTimeout(() => window.location.reload(), 600);
+            });
+
+            // 7. CONTACT & COPIE E-MAIL
+            document.getElementById('copy-email-btn').addEventListener('click', () => {
+                const temp = document.createElement('textarea');
+                temp.value = 'jehu.3d.sec@example.com';
+                document.body.appendChild(temp);
+                temp.select();
+                document.execCommand('copy');
+                document.body.removeChild(temp);
+                showToast('Adresse e-mail copiée !');
+            });
+
+            document.getElementById('contact-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('contact-name').value.trim();
+                const email = document.getElementById('contact-email').value.trim();
+                const msg = document.getElementById('contact-message').value.trim();
+                if (!name || !email || !msg) {
+                    showToast('Veuillez remplir tous les champs.');
+                    return;
+                }
+                showToast(`Merci ${name}, votre message a bien été envoyé !`);
+                e.target.reset();
+            });
+
+            // 8. ANIMATION AU DÉFILEMENT & SCROLL SPY NAVIGATION
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) entry.target.classList.add('visible');
+                });
+            }, { threshold: 0.1 });
+            document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sectionObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const id = entry.target.getAttribute('id');
+                        navLinks.forEach(link => {
+                            link.classList.toggle('nav-link-active', link.getAttribute('href') === `#${id}`);
+                        });
+                    }
+                });
+            }, { rootMargin: '-40% 0px -50% 0px' });
+            document.querySelectorAll('main section[id]').forEach(sec => sectionObserver.observe(sec));
+        });
+    </script>
+</body>
+</html>
